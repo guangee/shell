@@ -64,12 +64,22 @@ nvm current
 
 echo "========== 冒烟：CGO 关闭下可编译 =========="
 tmpdir="$(mktemp -d)"
+cat >"${tmpdir}/go.mod" <<'MOD'
+module smoke
+
+go 1.26
+MOD
 cat >"${tmpdir}/main.go" <<'GO'
 package main
 import "fmt"
 func main() { fmt.Println("ok") }
 GO
-( cd "${tmpdir}" && CGO_ENABLED=0 go run . | grep -qx ok )
+for ver in 1.26 1.27; do
+	echo "---------- 编译校验 use-go ${ver} ----------"
+	use-go "${ver}"
+	( cd "${tmpdir}" && CGO_ENABLED=0 go run . | grep -qx ok )
+done
+use-go 1.27 --default >/dev/null
 rm -rf "${tmpdir}"
 
 echo "========== test.sh 通过 =========="
